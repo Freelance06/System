@@ -66,7 +66,10 @@ export default function OtpForm() {
     try {
       const response = await fetch('/api/auth/register', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'x-csrf-token': Math.random().toString(36).substring(2) + Date.now().toString(36)
+        },
         body: JSON.stringify({
           username: registrationData.username,
           email: registrationData.email,
@@ -92,7 +95,10 @@ export default function OtpForm() {
     try {
       const response = await fetch('/api/auth/verify-otp', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'x-csrf-token': Math.random().toString(36).substring(2) + Date.now().toString(36)
+        },
         body: JSON.stringify({
           username: registrationData.username,
           otp: data.otp

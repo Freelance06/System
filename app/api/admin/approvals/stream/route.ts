@@ -1,50 +1,70 @@
 import { NextRequest } from 'next/server'
 import { db } from '@/lib/firebase-admin'
 
+interface UserData {
+  role: string
+  username: string
+  [key: string]: any
+}
+
+interface GroupedApprovals {
+  [role: string]: UserData[]
+}
+
 export async function GET(request: NextRequest) {
-  const encoder = new TextEncoder()
+  const textEncoder = new TextEncoder()
+  const approvalAccountsRef = db.ref('ApprovalofAccount')
   
   const stream = new ReadableStream({
     start(controller) {
-      const sendData = async () => {
+      const sendApprovalData = async (): Promise<void> => {
         try {
-          const snapshot = await db.ref('ApprovalofAccount').once('value')
-          const data = snapshot.val() || {}
+          const snapshot = await approvalAccountsRef.once('value')
+          const rawData = snapshot.val() || {}
           
-          const approvals = Object.entries(data).map(([username, userData]: [string, any]) => ({
-            username,
-            ...userData
-          }))
+          const pendingApprovals: UserData[] = Object.entries(rawData)
+            .map(([username, userData]: [string, any]) => ({
+              username,
+              ...userData
+            }))
           
-          const groupedByRole = approvals.reduce((acc: any, user: any) => {
-            const role = user.role || 'Unknown'
-            if (!acc[role]) {
-              acc[role] = []
-            }
-            acc[role].push(user)
-            return acc
-          }, {})
+          const approvalsByRole: GroupedApprovals = pendingApprovals.reduce(
+            (groupedData: GroupedApprovals, user: UserData) => {
+              const userRole = user.role || 'Unknown'
+              if (!groupedData[userRole]) {
+                groupedData[userRole] = []
+              }
+              groupedData[userRole].push(user)
+              return groupedData
+            }, 
+            {}
+          )
           
-          const message = `data: ${JSON.stringify(groupedByRole)}\n\n`
-          controller.enqueue(encoder.encode(message))
+          const sseMessage = `data: ${JSON.stringify(approvalsByRole)}\n\n`
+          controller.enqueue(textEncoder.encode(sseMessage))
         } catch (error) {
-          console.error('SSE Error:', error)
+          console.error('Failed to fetch approval data:', error)
+          const errorMessage = `data: ${JSON.stringify({ error: 'Failed to load data' })}\n\n`
+          controller.enqueue(textEncoder.encode(errorMessage))
         }
       }
       
       // Send initial data
-      sendData()
+      sendApprovalData().catch(console.error)
       
       // Set up Firebase listener for real-time updates
-      const ref = db.ref('ApprovalofAccount')
-      const listener = ref.on('value', () => {
-        sendData()
+      const dataChangeListener = approvalAccountsRef.on('value', () => {
+        sendApprovalData().catch(console.error)
       })
       
-      // Cleanup on close
+      // Cleanup on connection close
       request.signal.addEventListener('abort', () => {
-        ref.off('value', listener)
-        controller.close()
+        try {
+          approvalAccountsRef.off('value', dataChangeListener)
+          controller.close()
+        } catch (cleanupError) {
+          console.error('Error during cleanup:', cleanupError)
+        }
       })
     }
   })

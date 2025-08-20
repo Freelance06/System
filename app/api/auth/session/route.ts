@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 
-export async function GET() {
+export async function GET(): Promise<NextResponse> {
   try {
     const cookieStore = cookies()
     const sessionCookie = cookieStore.get('session')
@@ -11,6 +11,7 @@ export async function GET() {
     }
     
     const sessionData = JSON.parse(sessionCookie.value)
+    
     return NextResponse.json({ 
       authenticated: true, 
       user: sessionData 

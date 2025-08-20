@@ -40,9 +40,17 @@ export async function POST(request: NextRequest) {
       const isValidPassword = await bcrypt.compare(password, userData.hashedPassword)
       
       if (isValidPassword) {
+        const redirectUrls = {
+          'Admin': '/admin',
+          'Marketing Lead': '/marketing',
+          'Content Creator': '/content',
+          'Graphics Designer': '/graphics'
+        }
+        
         const response = NextResponse.json({ 
           success: true, 
           role,
+          redirectUrl: redirectUrls[role as keyof typeof redirectUrls] || '/dashboard',
           userData: {
             username,
             email: userData.email,
@@ -55,7 +63,7 @@ export async function POST(request: NextRequest) {
           role,
           email: userData.email
         }), {
-          httpOnly: true,
+          httpOnly: false,
           secure: process.env.NODE_ENV === 'production',
           sameSite: 'strict',
           maxAge: 60 * 60 * 24 * 7 // 7 days

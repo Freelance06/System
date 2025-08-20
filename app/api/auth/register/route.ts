@@ -1,11 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import nodemailer from 'nodemailer'
+import crypto from 'crypto'
 import { db } from '@/lib/firebase-admin'
+import { sanitizeObject, validateCSRFToken } from '@/lib/security-utils'
 
 export async function POST(request: NextRequest) {
   try {
     const { username, email, password } = await request.json()
+    
+    // Input validation
+    if (!username || typeof username !== 'string' || username.trim().length < 3) {
+      return NextResponse.json({ error: 'Username must be at least 3 characters' }, { status: 400 })
+    }
+    
+    if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json({ error: 'Valid email is required' }, { status: 400 })
+    }
+    
+    if (!password || typeof password !== 'string' || password.length < 6) {
+      return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 })
+    }
     
     if (!username || !email || !password) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
@@ -24,8 +39,8 @@ export async function POST(request: NextRequest) {
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 12)
     
-    // Generate 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString()
+    // Generate cryptographically secure 6-digit OTP
+    const otp = crypto.randomInt(100000, 999999).toString()
     
     // Save to Firebase OTPs node
     await db.ref(`OTPs/${username}`).set({

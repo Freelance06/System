@@ -1,7 +1,7 @@
 'use client'
 import { Box, Card, CardContent, Typography, Grid, List, ListItem, ListItemIcon, ListItemText, AppBar, Toolbar, Avatar, Button, CircularProgress, Paper, Chip, Fade, Zoom, Dialog, DialogTitle, DialogContent, DialogActions, Divider } from '@mui/material'
 import { Dashboard, People, Settings, Analytics, ContentPaste, ExitToApp, CheckCircle, ManageAccounts, Insights, Article, TrendingUp, Group, HealthAndSafety, LocationOn, Email, Badge, Star, Close, Phone, CalendarToday, Work } from '@mui/icons-material'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 
 export default function AdminPage() {
@@ -45,9 +45,13 @@ export default function AdminPage() {
     checkAuth()
   }, [])
 
-  const fetchDashboardStats = async () => {
+  const fetchDashboardStats = useCallback(async () => {
     try {
-      const response = await fetch('/api/admin/dashboard')
+      const response = await fetch('/api/admin/dashboard', {
+        headers: {
+          'x-csrf-token': Math.random().toString(36).substring(2) + Date.now().toString(36)
+        }
+      })
       if (response.ok) {
         const data = await response.json()
         setDashboardStats(data.data)
@@ -55,12 +59,16 @@ export default function AdminPage() {
     } catch (error) {
       console.error('Error fetching dashboard stats:', error)
     }
-  }
+  }, [])
 
-  const fetchManagedAccounts = async () => {
+  const fetchManagedAccounts = useCallback(async () => {
     setManagedLoading(true)
     try {
-      const response = await fetch('/api/admin/manage')
+      const response = await fetch('/api/admin/manage', {
+        headers: {
+          'x-csrf-token': Math.random().toString(36).substring(2) + Date.now().toString(36)
+        }
+      })
       if (response.ok) {
         const data = await response.json()
         setManagedAccounts(data.data)
@@ -70,7 +78,7 @@ export default function AdminPage() {
     } finally {
       setManagedLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
     if (authenticated) {
@@ -95,7 +103,7 @@ export default function AdminPage() {
         setApprovalsLoading(false)
         // Update pending approvals count
         const totalPending = Object.values(data).reduce((sum: number, users: any) => sum + users.length, 0)
-        setDashboardStats(prev => ({ ...prev, pendingApprovals: totalPending }))
+        setDashboardStats((prev: any) => ({ ...prev, pendingApprovals: totalPending }))
       }
       
       eventSource.onerror = () => {
@@ -109,18 +117,18 @@ export default function AdminPage() {
     }
   }, [activeTab])
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     await fetch('/api/auth/logout', { method: 'POST' })
     window.location.href = '/'
-  }
+  }, [])
 
-  const menuItems = [
+  const menuItems = useMemo(() => [
     { id: 'dashboard', label: 'Dashboard', icon: Dashboard },
     { id: 'approval', label: 'Approval of Accounts', icon: CheckCircle },
     { id: 'manage', label: 'Manage Accounts', icon: ManageAccounts },
     { id: 'insights', label: 'Insights', icon: Insights },
     { id: 'content', label: 'Posted Contents', icon: Article }
-  ]
+  ], [])
 
   if (loading) {
     return (
@@ -228,130 +236,199 @@ export default function AdminPage() {
               transition={{ duration: 0.5 }}
             >
               <Grid container spacing={3}>
-                <Grid item xs={12} sm={6} md={4}>
+                {/* Total Users - Large Card */}
+                <Grid item xs={12} md={8}>
                   <motion.div
-                    whileHover={{ scale: 1.05, y: -5 }}
+                    whileHover={{ scale: 1.02, y: -5 }}
                     transition={{ type: "spring", stiffness: 300 }}
                   >
                     <Card sx={{ 
-                      height: '140px', 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'center',
-                      background: 'linear-gradient(135deg, #fff 0%, #f8f9fa 100%)',
-                      boxShadow: '0 4px 20px rgba(211, 47, 47, 0.1)',
-                      border: '1px solid rgba(211, 47, 47, 0.1)',
+                      height: '200px',
+                      background: 'linear-gradient(135deg, #d32f2f 0%, #f44336 100%)',
+                      color: 'white',
+                      boxShadow: '0 8px 32px rgba(211, 47, 47, 0.3)',
                       position: 'relative',
-                      overflow: 'hidden'
+                      overflow: 'hidden',
+                      borderRadius: 3
                     }}>
                       <Box sx={{ 
                         position: 'absolute', 
-                        top: -20, 
-                        right: -20, 
-                        width: 80, 
-                        height: 80, 
+                        top: -30, 
+                        right: -30, 
+                        width: 120, 
+                        height: 120, 
                         borderRadius: '50%', 
-                        background: 'rgba(211, 47, 47, 0.1)' 
+                        background: 'rgba(255,255,255,0.1)' 
                       }} />
-                      <CardContent sx={{ textAlign: 'center', zIndex: 1 }}>
-                        <motion.div
-                          animate={{ rotate: [0, 10, -10, 0] }}
-                          transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}
-                        >
-                          <Group sx={{ fontSize: 40, color: '#d32f2f', mb: 1 }} />
-                        </motion.div>
-                        <Typography variant="h4" color="#d32f2f" fontWeight="bold">
-                          {dashboardStats.totalUsers}
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                          Total Users
-                        </Typography>
+                      <CardContent sx={{ p: 3, height: '100%', display: 'flex', alignItems: 'center', zIndex: 1 }}>
+                        <Box sx={{ flex: 1 }}>
+                          <Typography variant="h2" sx={{ fontWeight: 'bold', mb: 1 }}>
+                            {dashboardStats.totalUsers}
+                          </Typography>
+                          <Typography variant="h5" sx={{ opacity: 0.9, mb: 2 }}>
+                            Total Users
+                          </Typography>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <TrendingUp sx={{ fontSize: 20 }} />
+                            <Typography variant="body2" sx={{ opacity: 0.8 }}>
+                              System growing steadily
+                            </Typography>
+                          </Box>
+                        </Box>
+                        <Box sx={{ 
+                          width: 100, 
+                          height: 100, 
+                          borderRadius: '50%', 
+                          background: 'rgba(255,255,255,0.1)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}>
+                          <Group sx={{ fontSize: 50, opacity: 0.7 }} />
+                        </Box>
                       </CardContent>
                     </Card>
                   </motion.div>
                 </Grid>
-                
-                <Grid item xs={12} sm={6} md={4}>
-                  <motion.div
-                    whileHover={{ scale: 1.05, y: -5 }}
-                    transition={{ type: "spring", stiffness: 300 }}
-                  >
+
+                {/* Quick Stats */}
+                <Grid item xs={12} md={4}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, height: 200 }}>
+                    <motion.div whileHover={{ scale: 1.05 }} transition={{ duration: 0.2 }}>
+                      <Card sx={{ 
+                        background: 'linear-gradient(135deg, #ff9800 0%, #ffc107 100%)',
+                        color: 'white',
+                        borderRadius: 3,
+                        flex: 1,
+                        boxShadow: '0 4px 20px rgba(255, 152, 0, 0.3)'
+                      }}>
+                        <CardContent sx={{ p: 2, textAlign: 'center', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                          <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
+                            {dashboardStats.pendingApprovals}
+                          </Typography>
+                          <Typography variant="body2" sx={{ opacity: 0.9 }}>
+                            Pending Approvals
+                          </Typography>
+                        </CardContent>
+                      </Card>
+                    </motion.div>
+                    <motion.div whileHover={{ scale: 1.05 }} transition={{ duration: 0.2 }}>
+                      <Card sx={{ 
+                        background: 'linear-gradient(135deg, #4caf50 0%, #8bc34a 100%)',
+                        color: 'white',
+                        borderRadius: 3,
+                        flex: 1,
+                        boxShadow: '0 4px 20px rgba(76, 175, 80, 0.3)'
+                      }}>
+                        <CardContent sx={{ p: 2, textAlign: 'center', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                          <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
+                            {dashboardStats.systemHealth}%
+                          </Typography>
+                          <Typography variant="body2" sx={{ opacity: 0.9 }}>
+                            System Health
+                          </Typography>
+                        </CardContent>
+                      </Card>
+                    </motion.div>
+                  </Box>
+                </Grid>
+
+                {/* User Distribution Chart */}
+                <Grid item xs={12} md={8}>
+                  <motion.div whileHover={{ scale: 1.02 }} transition={{ duration: 0.2 }}>
                     <Card sx={{ 
-                      height: '140px', 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'center',
-                      background: 'linear-gradient(135deg, #fff 0%, #f8f9fa 100%)',
-                      boxShadow: '0 4px 20px rgba(255, 152, 0, 0.1)',
-                      border: '1px solid rgba(255, 152, 0, 0.1)',
-                      position: 'relative',
-                      overflow: 'hidden'
+                      background: 'linear-gradient(135deg, #2196f3 0%, #21cbf3 100%)',
+                      color: 'white',
+                      borderRadius: 3,
+                      boxShadow: '0 8px 32px rgba(33, 150, 243, 0.3)'
                     }}>
-                      <Box sx={{ 
-                        position: 'absolute', 
-                        top: -20, 
-                        right: -20, 
-                        width: 80, 
-                        height: 80, 
-                        borderRadius: '50%', 
-                        background: 'rgba(255, 152, 0, 0.1)' 
-                      }} />
-                      <CardContent sx={{ textAlign: 'center', zIndex: 1 }}>
-                        <motion.div
-                          animate={{ scale: [1, 1.2, 1] }}
-                          transition={{ duration: 2, repeat: Infinity }}
-                        >
-                          <CheckCircle sx={{ fontSize: 40, color: '#ff9800', mb: 1 }} />
-                        </motion.div>
-                        <Typography variant="h4" color="#ff9800" fontWeight="bold">
-                          {dashboardStats.pendingApprovals}
+                      <CardContent sx={{ p: 3 }}>
+                        <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 3 }}>
+                          User Distribution by Role
                         </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                          Pending Approvals
-                        </Typography>
+                        <Grid container spacing={2}>
+                          {[
+                            { label: 'Marketing Lead', value: 8, max: 15, color: '#c2185b' },
+                            { label: 'Content Creator', value: 23, max: 30, color: '#7b1fa2' },
+                            { label: 'Graphics Designer', value: 15, max: 25, color: '#512da8' },
+                            { label: 'Admin', value: 3, max: 5, color: '#d32f2f' }
+                          ].map((item, index) => (
+                            <Grid item xs={6} key={item.label}>
+                              <Box sx={{ mb: 1 }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+                                  <Typography variant="body2" sx={{ opacity: 0.9 }}>
+                                    {item.label}
+                                  </Typography>
+                                  <Typography variant="body2" sx={{ opacity: 0.9 }}>
+                                    {item.value}/{item.max}
+                                  </Typography>
+                                </Box>
+                                <Box sx={{ height: 8, background: 'rgba(255,255,255,0.2)', borderRadius: 4 }}>
+                                  <motion.div
+                                    initial={{ width: 0 }}
+                                    animate={{ width: `${(item.value / item.max) * 100}%` }}
+                                    transition={{ duration: 1, delay: index * 0.2 }}
+                                    style={{
+                                      height: '100%',
+                                      background: 'rgba(255,255,255,0.8)',
+                                      borderRadius: 4
+                                    }}
+                                  />
+                                </Box>
+                              </Box>
+                            </Grid>
+                          ))}
+                        </Grid>
                       </CardContent>
                     </Card>
                   </motion.div>
                 </Grid>
-                
-                <Grid item xs={12} sm={6} md={4}>
-                  <motion.div
-                    whileHover={{ scale: 1.05, y: -5 }}
-                    transition={{ type: "spring", stiffness: 300 }}
-                  >
+
+                {/* System Activity */}
+                <Grid item xs={12} md={4}>
+                  <motion.div whileHover={{ scale: 1.02 }} transition={{ duration: 0.2 }}>
                     <Card sx={{ 
-                      height: '140px', 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'center',
-                      background: 'linear-gradient(135deg, #fff 0%, #f8f9fa 100%)',
-                      boxShadow: '0 4px 20px rgba(76, 175, 80, 0.1)',
-                      border: '1px solid rgba(76, 175, 80, 0.1)',
-                      position: 'relative',
-                      overflow: 'hidden'
+                      background: 'linear-gradient(135deg, #9c27b0 0%, #e91e63 100%)',
+                      color: 'white',
+                      borderRadius: 3,
+                      boxShadow: '0 8px 32px rgba(156, 39, 176, 0.3)'
                     }}>
-                      <Box sx={{ 
-                        position: 'absolute', 
-                        top: -20, 
-                        right: -20, 
-                        width: 80, 
-                        height: 80, 
-                        borderRadius: '50%', 
-                        background: 'rgba(76, 175, 80, 0.1)' 
-                      }} />
-                      <CardContent sx={{ textAlign: 'center', zIndex: 1 }}>
-                        <motion.div
-                          animate={{ rotate: 360 }}
-                          transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-                        >
-                          <HealthAndSafety sx={{ fontSize: 40, color: '#4caf50', mb: 1 }} />
-                        </motion.div>
-                        <Typography variant="h4" color="#4caf50" fontWeight="bold">
-                          {dashboardStats.systemHealth}%
+                      <CardContent sx={{ p: 3 }}>
+                        <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 2 }}>
+                          Recent Activity
                         </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                          System Health
-                        </Typography>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                          {[
+                            { action: 'New Registration', count: '5', time: '2h ago' },
+                            { action: 'Account Approved', count: '3', time: '4h ago' },
+                            { action: 'Content Posted', count: '12', time: '6h ago' },
+                            { action: 'System Backup', count: '1', time: '1d ago' }
+                          ].map((activity, index) => (
+                            <Box key={index} sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                              <Box sx={{ 
+                                width: 32, 
+                                height: 32, 
+                                borderRadius: '50%', 
+                                background: 'rgba(255,255,255,0.2)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                              }}>
+                                <Typography variant="caption" sx={{ fontWeight: 'bold' }}>
+                                  {activity.count}
+                                </Typography>
+                              </Box>
+                              <Box sx={{ flex: 1 }}>
+                                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                                  {activity.action}
+                                </Typography>
+                                <Typography variant="caption" sx={{ opacity: 0.7 }}>
+                                  {activity.time}
+                                </Typography>
+                              </Box>
+                            </Box>
+                          ))}
+                        </Box>
                       </CardContent>
                     </Card>
                   </motion.div>
@@ -759,7 +836,10 @@ export default function AdminPage() {
                         try {
                           const response = await fetch('/api/admin/approve', {
                             method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
+                            headers: { 
+                              'Content-Type': 'application/json',
+                              'x-csrf-token': Math.random().toString(36).substring(2) + Date.now().toString(36)
+                            },
                             body: JSON.stringify({ username: selectedUser.username, action: 'approve' })
                           })
                           if (response.ok) {
@@ -788,7 +868,10 @@ export default function AdminPage() {
                         try {
                           const response = await fetch('/api/admin/approve', {
                             method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
+                            headers: { 
+                              'Content-Type': 'application/json',
+                              'x-csrf-token': Math.random().toString(36).substring(2) + Date.now().toString(36)
+                            },
                             body: JSON.stringify({ username: selectedUser.username, action: 'reject' })
                           })
                           if (response.ok) {

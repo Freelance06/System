@@ -8,9 +8,15 @@ import ProfileForm from './ProfileForm'
 import AddressForm from './AddressForm'
 import RoleForm from './RoleForm'
 
-const steps = ['Account', 'Verify', 'Profile', 'Address', 'Role']
+const REGISTRATION_STEPS = ['Account', 'Verify', 'Profile', 'Address', 'Role'] as const
 
-export default function RegisterPage({ onBack }: { onBack: () => void }) {
+type RegistrationStep = 'email' | 'otp' | 'profile' | 'address' | 'role'
+
+interface RegisterPageProps {
+  onBack: () => void
+}
+
+export default function RegisterPage({ onBack }: RegisterPageProps) {
   const { registrationStep } = useAppStore()
   
   const getActiveStep = () => {
@@ -78,7 +84,7 @@ export default function RegisterPage({ onBack }: { onBack: () => void }) {
               fontSize: '2.5rem',
               fontWeight: 'bold'
             }}>
-              ✨
+              S
             </Box>
             
             <Box sx={{
@@ -112,14 +118,14 @@ export default function RegisterPage({ onBack }: { onBack: () => void }) {
       }}>
         <Box sx={{ mb: 4 }}>
           <Typography variant="h4" fontWeight="600" color="#d32f2f" gutterBottom>
-            Join Our Salon! 💄
+            Join Our Salon!
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            Create your account to access our premium salon management system 🔒
+            Create your account to access our premium salon management system
           </Typography>
           
           <Stepper activeStep={getActiveStep()} alternativeLabel sx={{ mb: 3 }}>
-            {steps.map((label) => (
+            {REGISTRATION_STEPS.map((label) => (
               <Step key={label}>
                 <StepLabel>{label}</StepLabel>
               </Step>

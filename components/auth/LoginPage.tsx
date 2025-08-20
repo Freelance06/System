@@ -2,7 +2,7 @@
 import { Button, Box, Typography, InputAdornment, IconButton, TextField, Alert, CircularProgress } from '@mui/material'
 import { Person, Lock, Visibility, VisibilityOff } from '@mui/icons-material'
 import { motion } from 'framer-motion'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -15,10 +15,20 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>
 
-export default function LoginPage({ onBack }: { onBack: () => void }) {
+interface LoginPageProps {
+  onBack: () => void
+}
+
+export default function LoginPage({ onBack }: LoginPageProps) {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [csrfToken, setCsrfToken] = useState('')
+  
+  useEffect(() => {
+    // Generate CSRF token
+    setCsrfToken(Math.random().toString(36).substring(2) + Date.now().toString(36))
+  }, [])
   
   const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema)
@@ -31,7 +41,10 @@ export default function LoginPage({ onBack }: { onBack: () => void }) {
     try {
       const response = await fetch('/api/auth/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'x-csrf-token': csrfToken
+        },
         body: JSON.stringify(data)
       })
       
@@ -39,12 +52,8 @@ export default function LoginPage({ onBack }: { onBack: () => void }) {
         const result = await response.json()
         toast.success('Login successful!')
         
-        if (result.role === 'Admin') {
-          window.location.href = '/admin'
-        } else {
-          // Redirect other roles to their respective dashboards
-          window.location.href = '/dashboard'
-        }
+        // Redirect to role-specific dashboard
+        window.location.href = result.redirectUrl
       } else {
         const errorData = await response.json()
         setError(errorData.error || 'Login failed')
@@ -99,7 +108,7 @@ export default function LoginPage({ onBack }: { onBack: () => void }) {
               fontSize: '2.5rem',
               fontWeight: 'bold'
             }}>
-              🔐
+              L
             </Box>
             
             <Box sx={{
@@ -140,7 +149,7 @@ export default function LoginPage({ onBack }: { onBack: () => void }) {
         >
           <Box sx={{ mb: 4 }}>
             <Typography variant="h4" fontWeight="600" color="#d32f2f" gutterBottom>
-              Welcome Back! 👋
+              Welcome Back!
             </Typography>
             <Typography variant="body2" color="text.secondary">
               Sign in to your content creation account
